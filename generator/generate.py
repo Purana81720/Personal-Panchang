@@ -36,10 +36,13 @@ def load_config(path=None, private=False):
     """private=True (notifier only) also applies the birth-chart secrets. The public site build never does."""
     cfg = json.loads(Path(path or ROOT / "config.json").read_text(encoding="utf-8"))
     env = os.environ
-    if env.get("PANCHANG_LAT"):
-        cfg["lat"] = float(env["PANCHANG_LAT"])
-    if env.get("PANCHANG_LON"):
-        cfg["lon"] = float(env["PANCHANG_LON"])
+    for key, name in (("lat", "PANCHANG_LAT"), ("lon", "PANCHANG_LON")):
+        if (env.get(name) or "").strip():
+            try:
+                cfg[key] = float(env[name].strip())
+            except ValueError:
+                sys.exit(f"::error title=Bad {name} secret::{name} must be a plain number such as 46.8139 "
+                         f"(no quotes, no letters, no comma).")
     if env.get("PANCHANG_PLACE"):
         cfg["place"] = env["PANCHANG_PLACE"]
     if env.get("PANCHANG_TZ"):
@@ -54,8 +57,8 @@ def load_config(path=None, private=False):
     else:
         cfg["birth"] = {}          # the public page never carries personal (birth-based) guidance
     if cfg.get("lat") is None or cfg.get("lon") is None:
-        sys.exit("Location not set: add the PANCHANG_LAT and PANCHANG_LON repository secrets "
-                 "(or put lat/lon in config.json for a private copy).")
+        sys.exit("::error title=Location secrets missing::Add the PANCHANG_LAT and PANCHANG_LON repository secrets "
+                 "(Settings > Secrets and variables > Actions), then re-run the workflow.")
     return cfg
 
 

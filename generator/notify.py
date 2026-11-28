@@ -154,21 +154,25 @@ def main():
     ap.add_argument("--date", help="local civil date to schedule (default: tomorrow)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--test", action="store_true", help="send one immediate test notification and exit")
+    ap.add_argument("--alert", metavar="TEXT", help="send one immediate warning notification and exit")
     args = ap.parse_args()
 
-    cfg = load_config(args.config, private=True)
     server = os.environ.get("NTFY_SERVER", "https://ntfy.sh")
     topic = os.environ.get("NTFY_TOPIC", "")
     token = os.environ.get("NTFY_TOKEN") or None
     click = os.environ.get("SITE_URL") or None
 
-    if args.test:
+    # --test / --alert need no location, so they work even when the location secrets are missing.
+    if args.test or args.alert:
         if not topic:
             sys.exit("NTFY_TOPIC is not set")
-        ok, info = publish(server, topic, {"title": "☉ Panchang test", "message": "If you can read this, notifications work."},
-                           token, click, immediate=True)
+        item = ({"title": "⚠ Panchang update failed", "message": args.alert} if args.alert else
+                {"title": "☉ Panchang test", "message": "If you can read this, notifications work."})
+        ok, info = publish(server, topic, item, token, click, immediate=True)
         print("sent" if ok else f"FAILED: {info}")
         sys.exit(0 if ok else 1)
+
+    cfg = load_config(args.config, private=True)
 
     eng = make_engine(cfg)
     now = time.time()

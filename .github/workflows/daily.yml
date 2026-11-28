@@ -82,6 +82,10 @@ jobs:
         with:
           path: docs
 
+      - name: Warn me on my phone if the build failed
+        if: ${{ failure() && env.NTFY_TOPIC != '' }}
+        run: python generator/notify.py --alert "The daily panchang build failed, so the page and alerts are not updating. Open the Actions tab on GitHub to see why."
+
   deploy:
     if: ${{ github.event.inputs.send_test != 'true' }}
     needs: build
